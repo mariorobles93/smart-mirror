@@ -1,0 +1,44 @@
+{
+  "permissions": {
+    "allow": [
+      "Edit",
+      "Write",
+      "Bash(npm ci)",
+      "Bash(npm test:*)",
+      "Bash(npm run lint:*)",
+      "Bash(npm run build:*)",
+      "Bash(npm run e2e:*)",
+      "Bash(npm run contracts:check)",
+      "Bash(npx ng generate:*)",
+      "Bash(python tools/*)",
+      "Bash(python3 tools/*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "PowerShell(npm ci)",
+      "PowerShell(npm test:*)",
+      "PowerShell(npm run lint:*)",
+      "PowerShell(npm run build:*)",
+      "PowerShell(npm run e2e:*)",
+      "PowerShell(npm run contracts:check)",
+      "PowerShell(python tools/*)",
+      "PowerShell(git status:*)",
+      "PowerShell(git diff:*)",
+      "PowerShell(git log:*)",
+      "PowerShell(git add:*)",
+      "PowerShell(git commit:*)"
+    ],
+    "deny": [
+      "Bash(git push:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(git rebase:*)",
+      "PowerShell(git push:*)",
+      "PowerShell(git reset --hard:*)",
+      "PowerShell(git rebase:*)",
+      "Read(.env)",
+      "Read(.env.*)"
+    ]
+  }
+}

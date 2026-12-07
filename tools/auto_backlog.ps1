@@ -1,0 +1,59 @@
+<#
+.SYNOPSIS
+  Works the backlog one story at a time, each in a fresh headless Claude run.
+.DESCRIPTION
+  Loops: pick the next ready story -> run Claude in "autonomous mode" (see AGENTS.md) -> check it
+  committed and left a clean tree -> repeat. Stops when nothing is ready, a run fails, a run leaves
+  uncommitted changes or makes no commit, or -MaxStories is reached.
+  Run it on a branch, e.g. auto/backlog, and review the commits before merging.
+.EXAMPLE
+  .\tools\auto_backlog.ps1 -MaxStories 3
+.EXAMPLE
+  .\tools\auto_backlog.ps1 -DryRun
+#>
+param(
+    [int]$MaxStories = 10,
+    [string]$Model = "",
+    [switch]$DryRun
+)
+
+$ErrorActionPreference = "Stop"
+Set-Location (Join-Path $PSScriptRoot "..")
+New-Item -ItemType Directory -Force "logs" | Out-Null
+
+function Test-TreeClean { -not (git status --porcelain) }
+
+$branch = git rev-parse --abbrev-ref HEAD
+if ($branch -eq "main" -and -not $DryRun) {
+    Write-Warning "You're on main. Create a branch first: git switch -c auto/backlog"
+    exit 1
+}
+if (-not (Test-TreeClean) -and -not $DryRun) {
+    Write-Warning "Working tree has uncommitted changes. Commit or stash them first."
+    git status --short
+    exit 1
+}
+
+for ($i = 1; $i -le $MaxStories; $i++) {
+    $next = python tools/next_story.py . | Select-Object -First 1
+    if (-not $next -or $next -match "nothing ready") {
+        Write-Host "Nothing ready. Done after $($i - 1) run(s)."
+        break
+    }
+    $id = ($next -split "\s+")[0]
+    Write-Host "[$i/$MaxStories] $next"
+    if ($DryRun) { break }
+
+    $before = git rev-parse HEAD
+    $log = "logs/auto-$id-$(Get-Date -Format yyyyMMdd-HHmmss).log"
+    $prompt = "Autonomous mode (see AGENTS.md). Work story $id end to end, commit it (or mark it blocked and commit that), then exit."
+    $cliArgs = @("-p", $prompt, "--permission-mode", "acceptEdits")
+    if ($Model) { $cliArgs += @("--model", $Model) }
+
+    claude @cliArgs 2>&1 | Tee-Object -FilePath $log
+    if ($LASTEXITCODE -ne 0) { Write-Warning "Claude exited with $LASTEXITCODE on $id. See $log"; exit 1 }
+    if (-not (Test-TreeClean)) { Write-Warning "$id left uncommitted changes. See $log"; git status --short; exit 1 }
+    if ((git rev-parse HEAD) -eq $before) { Write-Warning "$id made no commit. See $log"; exit 1 }
+
+    git log -1 --oneline
+}

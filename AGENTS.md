@@ -8,6 +8,15 @@ Work one story at a time. Plan first for any story of 5 points or more.
 After finishing: run tests and lint, set `status: done` in the story file, run `python3 tools/build_index.py .`, then stop and summarise.
 Never read docs/backlog/full-backlog.md unless a story file says to.
 
+## Autonomous mode
+Applies when the prompt says "autonomous mode" (e.g. from tools/auto_backlog.ps1). It overrides "plan first" and "stop and summarise" above.
+- Pick the story with `python tools/next_story.py .` (first line). Don't touch stories that are in-progress or blocked.
+- Stories of 5+ points: write the plan into the story file under `## Plan`, then go on. No plan mode, no waiting for approval.
+- Make design decisions yourself. Record each non-obvious one in docs/decisions/NNNN-<slug>.md (same format as 0001), and always for a new dependency.
+- When done (tests, lint, `status: done`, build_index): `git add` only the files this story touched (never `git add -A`) and commit as `<ID>: <title>` with a short body of what changed. Never push, never rewrite history.
+- If you can't finish, set `status: blocked`, add a `## Blocked` section saying why and what a human must do, run build_index, and commit that as `<ID>: blocked`. Block when: tests or lint still fail after 3 fix attempts; the story needs hardware, a real secret, an account, or a human check on a device; or a contract would change non-additively.
+- Do exactly one story per run, then exit with a two-line summary.
+
 ## How to pick work
 1. Open docs/backlog/index.md. Take the lowest-wave story with status todo whose `needs` are all done (see deps.yaml).
 2. Load only: this file, the story file, the contracts it names, the folders listed in its `modules`.
