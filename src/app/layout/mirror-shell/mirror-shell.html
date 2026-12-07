@@ -1,0 +1,5 @@
+<main class="mirror" aria-label="Mirror">
+  @for (region of regions(); track region) {
+    <section class="region" [class]="'region--' + region" [attr.data-region]="region"></section>
+  }
+</main>

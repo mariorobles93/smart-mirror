@@ -1,0 +1,9 @@
+dist
+coverage
+.angular
+node_modules
+package-lock.json
+# Hand-maintained or generated docs and the frozen contracts are not reformatted.
+docs
+contracts
+*.md

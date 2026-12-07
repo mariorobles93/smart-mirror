@@ -1,0 +1,43 @@
+:host {
+  display: block;
+  inline-size: 100vw;
+  block-size: 100vh;
+  overflow: hidden;
+  cursor: none;
+}
+
+.mirror {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    'top-left top-right'
+    'middle middle'
+    'bottom bottom';
+  gap: 4vmin;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 5vmin;
+  background: #000;
+  color: inherit;
+}
+
+/* No filled panels: regions are transparent placeholders. */
+.region {
+  min-block-size: 0;
+  background: transparent;
+}
+
+.region--top-left {
+  grid-area: top-left;
+}
+.region--top-right {
+  grid-area: top-right;
+}
+.region--middle {
+  grid-area: middle;
+}
+.region--bottom {
+  grid-area: bottom;
+}
