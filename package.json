@@ -8,6 +8,7 @@
     "check:bundle": "node scripts/check-bundle.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test --watch=false",
+    "test:kiosk": "node --test ops/kiosk/kiosk.test.mjs",
     "lint": "ng lint && prettier --check .",
     "format": "prettier --write .",
     "e2e": "node -e \"console.error('e2e is not set up yet: it arrives with F-08.'); process.exit(1)\"",

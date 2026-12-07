@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Smart Mirror kiosk
+Comment=Starts the Smart Mirror full screen and relaunches it if it crashes (F-02)
+Exec=sh -c '"$HOME/.local/share/smart-mirror/mirror-kiosk.sh" >>"$HOME/.cache/smart-mirror-kiosk.log" 2>&1'
+Terminal=false
+X-GNOME-Autostart-enabled=true
+X-GNOME-Autostart-Delay=0
