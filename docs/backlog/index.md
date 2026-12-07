@@ -14,7 +14,7 @@ Progress: 13 of 294 points done (excluding Won't).
 | [F-02](stories/F-02.md) | Kiosk start-up and self-recovery | V1 | Must | 5 | 1 | F-06 | blocked |
 | [F-04](stories/F-04.md) | Backend proxy for third-party APIs | V1 | Must | 5 | 1 | F-06, S-03 | todo |
 | [F-05](stories/F-05.md) | Central settings | V1 | Must | 5 | 1 | F-06 | done |
-| [F-08](stories/F-08.md) | Automated testing and CI pipeline | V1 | Must | 5 | 1 | F-06 | todo |
+| [F-08](stories/F-08.md) | Automated testing and CI pipeline | V1 | Must | 5 | 1 | F-06 | blocked |
 | [P-01a](stories/P-01a.md) | Player service core and audio provider | V3 | Must | 5 | 1 | F-06 | todo |
 | [U-02](stories/U-02.md) | Mirror layout shell | V1 | Must | 3 | 1 | F-06, F-01 | todo |
 | [V-01a](stories/V-01a.md) | Wake word engine integration | V5 | Must | 5 | 1 | F-06, S-01, S-02 | todo |

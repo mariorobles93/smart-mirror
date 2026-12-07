@@ -47,3 +47,7 @@ __pycache__/
 
 # Proxy runtime data (settings file, F-05)
 /data
+
+# Test output (F-08)
+/test-results
+/playwright-report
