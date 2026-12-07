@@ -16,6 +16,11 @@ export const appConfig: ApplicationConfig = {
     provideProfile(),
     provideRouter(routes),
     provideMirrorWidgets({
+      id: 'clock',
+      zone: 'clock',
+      load: () => import('./features/clock/clock').then((m) => m.Clock),
+    }),
+    provideMirrorWidgets({
       id: 'now-playing',
       zone: 'media',
       load: () => import('./features/media/components/now-playing').then((m) => m.NowPlaying),
