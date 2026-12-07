@@ -44,3 +44,6 @@ __screenshots__/
 Thumbs.db
 logs/
 __pycache__/
+
+# Proxy runtime data (settings file, F-05)
+/data
