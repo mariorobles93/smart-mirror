@@ -1,7 +1,9 @@
-import { Injectable, InjectionToken, inject } from '@angular/core';
+import { Injectable, InjectionToken, inject, type Provider } from '@angular/core';
 import type { VoiceIntent } from '@contracts/models';
 import type { IntentParser } from '@contracts/services';
 import type { IntentMatcher } from './matcher';
+import { mediaMatcher } from './media';
+import { newsMatcher } from './news';
 import { normalize } from './normalize';
 import { weatherMatcher } from './weather';
 
@@ -44,4 +46,12 @@ export class IntentParserService implements IntentParser {
   parse(text: string): VoiceIntent {
     return parseIntent(text, this.#matchers);
   }
+}
+
+/** The news and media matchers (V-03b). */
+export const NEWS_MEDIA_MATCHERS: readonly IntentMatcher[] = [newsMatcher, mediaMatcher];
+
+/** Adds the news and media matchers to the parser (V-03b). */
+export function provideNewsMediaIntents(): Provider {
+  return { provide: INTENT_MATCHERS, useValue: NEWS_MEDIA_MATCHERS };
 }
