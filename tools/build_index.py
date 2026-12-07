@@ -18,5 +18,5 @@ for s in rows:
     out.append("| [%s](stories/%s.md) | %s | %s | %s | %d | %d | %s | %s |" % (
         s["id"], s["id"], s["title"], s["release"], s["priority"], s["size"], s["wave"],
         ", ".join(s["needs"]) or "none", s["status"]))
-Path(root, "docs/backlog/index.md").write_text("\n".join(out) + "\n", encoding="utf-8")
+Path(root, "docs/backlog/index.md").write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
 print("index.md written (%d stories)" % len(rows))
