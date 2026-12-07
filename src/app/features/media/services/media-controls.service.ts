@@ -11,6 +11,7 @@ import type { CommandName, CommandResult } from '@contracts/remote';
 import { CommandRegistryService, registerCommand, type CommandArgs } from '../../../core/commands';
 import { MediaPlayerService, provideMediaPlayer } from './media-player.service';
 import { MediaSessionPort, type MediaKeyAction } from './media-session';
+import { QueueCommandsService } from './queue-commands.service';
 
 export const SPOKEN_NOTHING_TO_PLAY = "There's nothing to play.";
 export const SPOKEN_END_OF_QUEUE = "That's the end of the queue.";
@@ -222,12 +223,13 @@ export class MediaKeyBindings {
   }
 }
 
-/** The player plus its command handlers, keyboard bindings and media keys (P-01a, P-02). */
+/** The player plus its command handlers, queue commands, keyboard bindings and media keys (P-01a, P-02, P-04). */
 export function provideMediaControls(): EnvironmentProviders {
   return makeEnvironmentProviders([
     provideMediaPlayer(),
     provideEnvironmentInitializer(() => {
       inject(MediaControlsService);
+      inject(QueueCommandsService);
       inject(MediaKeyBindings);
     }),
   ]);

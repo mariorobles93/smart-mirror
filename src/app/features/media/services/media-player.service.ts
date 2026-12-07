@@ -1,5 +1,6 @@
 import {
   Injectable,
+  InjectionToken,
   inject,
   makeEnvironmentProviders,
   provideEnvironmentInitializer,
@@ -23,6 +24,17 @@ export const PROGRESS_MIN_INTERVAL_MS = 250;
 export const RESTART_THRESHOLD_SECONDS = 3;
 export const MIN_RATE = 0.5;
 export const MAX_RATE = 3;
+/** Upcoming tracks beyond this many are dropped (P-04). */
+export const MAX_QUEUE_LENGTH = 1000;
+
+/** `off`: stop after the queue; `all`: played tracks go back to the end; `one`: loop the track. */
+export type RepeatMode = 'off' | 'all' | 'one';
+
+/** Random source for `shuffle()`, a number in [0, 1); tests replace it. */
+export const QUEUE_RANDOM = new InjectionToken<() => number>('QUEUE_RANDOM', {
+  providedIn: 'root',
+  factory: () => Math.random,
+});
 
 /**
  * Optional, feature-local capability (not part of CT-2): a provider that cannot change its volume
@@ -53,6 +65,7 @@ interface PlayerState {
   error: PlayerError | null;
   /** Whether the active provider can change its volume. */
   volumeControl: boolean;
+  repeat: RepeatMode;
 }
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -76,7 +89,9 @@ export class MediaPlayerService implements PlayerApi {
     rate: 1,
     error: null,
     volumeControl: true,
+    repeat: 'off',
   });
+  readonly #random = inject(QUEUE_RANDOM);
   readonly #providers = new Map<MediaTrack['provider'], MediaProvider>();
   readonly #unsubscribe = new Map<MediaTrack['provider'], () => void>();
   #active: MediaProvider | null = null;
@@ -100,6 +115,7 @@ export class MediaPlayerService implements PlayerApi {
   /** Speed can be changed for podcasts only. */
   readonly rateAdjustable = this.#store.select((s) => s.current?.type === 'podcast');
   readonly volumeControl = this.#store.select((s) => s.volumeControl);
+  readonly repeat = this.#store.select((s) => s.repeat);
 
   registerProvider(p: MediaProvider): void {
     this.#unsubscribe.get(p.id)?.();
@@ -144,9 +160,12 @@ export class MediaPlayerService implements PlayerApi {
   }
 
   next(): void {
-    const [head, ...rest] = this.queue();
+    const { queue, current, repeat } = this.#store.state();
+    const [head, ...rest] = queue;
     if (!head) return;
-    this.#store.patch({ queue: rest });
+    // With repeat all, the track we leave goes to the end so the queue cycles.
+    const recycled = repeat === 'all' && current ? [...rest, current] : rest;
+    this.#store.patch({ queue: recycled.slice(0, MAX_QUEUE_LENGTH) });
     void this.#start(head);
   }
 
@@ -189,19 +208,66 @@ export class MediaPlayerService implements PlayerApi {
     this.#active?.setRate?.(rateFor(this.current(), rate));
   }
 
-  enqueue(t: MediaTrack, opts?: { playNext?: boolean }): void {
+  /**
+   * Adds a track to the end, or right after the current track with `playNext`. Duplicates are
+   * allowed. Returns false (and changes nothing) when the queue already holds `MAX_QUEUE_LENGTH`.
+   */
+  enqueue(t: MediaTrack, opts?: { playNext?: boolean }): boolean {
+    if (this.queue().length >= MAX_QUEUE_LENGTH) return false;
     this.#store.update((s) => ({
       ...s,
       queue: opts?.playNext ? [t, ...s.queue] : [...s.queue, t],
     }));
+    return true;
   }
 
+  /**
+   * Removes every queued copy of the track. Removing the track that is playing skips to the next
+   * one, or stops when nothing follows.
+   */
   removeFromQueue(id: string): void {
     this.#store.update((s) => ({ ...s, queue: s.queue.filter((t) => t.id !== id) }));
+    if (this.current()?.id === id) this.#skipCurrent();
   }
 
+  /** Removes the one queued entry at `index` (so one of several duplicates can go). */
+  removeAt(index: number): boolean {
+    if (!this.#validIndex(index)) return false;
+    this.#store.update((s) => ({ ...s, queue: s.queue.filter((_, i) => i !== index) }));
+    return true;
+  }
+
+  /** Moves the queued entry at `from` to `to` (the other entries shift). */
+  move(from: number, to: number): boolean {
+    if (!this.#validIndex(from) || !this.#validIndex(to)) return false;
+    this.#store.update((s) => {
+      const queue = [...s.queue];
+      const [moved] = queue.splice(from, 1);
+      queue.splice(to, 0, moved);
+      return { ...s, queue };
+    });
+    return true;
+  }
+
+  /** Shuffles the upcoming tracks once (Fisher-Yates); the current track keeps playing. */
+  shuffle(): void {
+    this.#store.update((s) => {
+      const queue = [...s.queue];
+      for (let i = queue.length - 1; i > 0; i--) {
+        const j = Math.floor(this.#random() * (i + 1));
+        [queue[i], queue[j]] = [queue[j], queue[i]];
+      }
+      return { ...s, queue };
+    });
+  }
+
+  setRepeat(mode: RepeatMode): void {
+    this.#store.patch({ repeat: mode });
+  }
+
+  /** Empties the upcoming queue and turns repeat off: the current track finishes, nothing follows. */
   clearQueue(): void {
-    this.#store.patch({ queue: [] });
+    this.#store.patch({ queue: [], repeat: 'off' });
   }
 
   /** Stops playback and forgets the current track; the queue stays. */
@@ -210,6 +276,21 @@ export class MediaPlayerService implements PlayerApi {
     this.#active?.pause();
     this.#loaded = false;
     this.#store.patch({ current: null, status: 'idle', progress: 0, duration: 0 });
+  }
+
+  #validIndex(i: number): boolean {
+    return Number.isInteger(i) && i >= 0 && i < this.queue().length;
+  }
+
+  /** Leaves the current track without recycling it (it was removed). */
+  #skipCurrent(): void {
+    const [head, ...rest] = this.queue();
+    if (!head) {
+      this.stop();
+      return;
+    }
+    this.#store.patch({ queue: rest });
+    void this.#start(head);
   }
 
   async #start(track: MediaTrack, opts: { keepHistory?: boolean } = {}): Promise<void> {
@@ -280,9 +361,12 @@ export class MediaPlayerService implements PlayerApi {
         if (e.playing) this.#store.patch({ status: 'playing' });
         else if (status === 'playing') this.#store.patch({ status: 'paused' });
         return;
-      case 'ended':
-        this.#advanceOrStop('idle');
+      case 'ended': {
+        const current = this.current();
+        if (this.repeat() === 'one' && current) void this.#start(current, { keepHistory: true });
+        else this.#advanceOrStop('idle');
         return;
+      }
       case 'error':
         this.#fail(new Error(e.message));
         return;
@@ -298,7 +382,13 @@ export class MediaPlayerService implements PlayerApi {
 
   /** Plays the next queued track, or stops with the given status when the queue is empty. */
   #advanceOrStop(status: 'idle' | 'error'): void {
-    if (this.queue().length > 0) {
+    const { queue, repeat, current } = this.#store.state();
+    // Repeat all with a single track: it loops on its own.
+    if (queue.length === 0 && repeat === 'all' && current && status === 'idle') {
+      void this.#start(current, { keepHistory: true });
+      return;
+    }
+    if (queue.length > 0) {
       const error = this.error();
       this.next();
       // Keep the skipped track's error visible unless the next track already failed too.
