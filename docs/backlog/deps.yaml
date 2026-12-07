@@ -1,0 +1,78 @@
+# needs = hard dependencies. soft = nicer if done first, not blocking.
+S-01: { wave: 0, needs: [] }
+S-02: { wave: 0, needs: [] }
+S-03: { wave: 0, needs: [] }
+F-01: { wave: 0, needs: [] }
+F-02: { wave: 1, needs: [F-06] }
+F-03: { wave: 2, needs: [F-05, U-02] }
+F-04: { wave: 1, needs: [F-06, S-03] }
+F-05: { wave: 1, needs: [F-06] }
+F-06: { wave: 0, needs: [] }
+F-07: { wave: 4, needs: [F-06, W-07, N-04] }
+F-08: { wave: 1, needs: [F-06] }
+U-01: { wave: 2, needs: [F-05, U-02] }
+U-02: { wave: 1, needs: [F-06, F-01] }
+W-01: { wave: 3, needs: [W-07, W-04, U-02] }
+W-02: { wave: 3, needs: [W-07, W-04, U-02] }
+W-03: { wave: 3, needs: [W-07, W-04, U-02] }
+W-04: { wave: 1, needs: [F-06] }
+W-05: { wave: 2, needs: [F-05] }
+W-06: { wave: 2, needs: [F-04, F-05] }
+W-07: { wave: 2, needs: [F-04, F-05] }
+W-08: { wave: 3, needs: [W-07, S-03] }
+N-01: { wave: 2, needs: [F-04, S-03] }
+N-02: { wave: 4, needs: [N-04, U-02] }
+N-03: { wave: 3, needs: [N-01, F-05] }
+N-04: { wave: 3, needs: [N-01, F-05] }
+C-01: { wave: 2, needs: [F-05] }
+C-02a: { wave: 2, needs: [F-04] }
+C-02b: { wave: 3, needs: [C-02a, C-01] }
+C-02c: { wave: 3, needs: [C-02a, V-04] }
+C-03a: { wave: 3, needs: [C-01, N-01] }
+C-03b: { wave: 4, needs: [C-03a] }
+C-04: { wave: 5, needs: [C-02c, C-03b] }
+C-05: { wave: 4, needs: [N-04, V-04, S-02] }
+C-06: { wave: 5, needs: [C-05, W-07, C-01], soft: [P-07] }
+C-07: { wave: 5, needs: [C-05, C-01] }
+C-08a: { wave: 3, needs: [C-01, S-03] }
+C-08b: { wave: 4, needs: [C-08a, C-02c] }
+C-09a: { wave: 4, needs: [C-01, C-02b] }
+C-09b: { wave: 5, needs: [C-09a] }
+C-10: { wave: 6, needs: [C-09b, P-01a] }
+C-11: { wave: 5, needs: [C-05] }            # deferred
+P-01a: { wave: 1, needs: [F-06] }
+P-01b: { wave: 5, needs: [P-01a, C-08b] }
+P-02: { wave: 2, needs: [P-01a, V-04] }
+P-03: { wave: 2, needs: [P-01a] }
+P-04: { wave: 2, needs: [P-01a] }
+P-05: { wave: 2, needs: [P-01a, U-02] }
+P-06a: { wave: 3, needs: [C-02a, S-01] }
+P-06b: { wave: 4, needs: [P-01a, P-06a, S-01] }
+P-06c: { wave: 5, needs: [P-06b, C-02c] }
+P-07: { wave: 5, needs: [C-05, P-01a] }
+P-08: { wave: 2, needs: [P-01a] }
+P-09: { wave: 4, needs: [C-02c, P-01a] }
+H-01: { wave: 2, needs: [F-04] }
+H-02: { wave: 3, needs: [H-01, U-02] }
+H-03: { wave: 4, needs: [H-02, V-04, C-02c] }
+H-04: { wave: 4, needs: [H-02] }
+H-05: { wave: 5, needs: [H-03, C-02a] }
+H-06: { wave: 3, needs: [H-01] }
+H-07: { wave: 4, needs: [H-02] }
+H-08: { wave: 4, needs: [H-02, C-02b] }
+H-09: { wave: 4, needs: [H-06, U-02] }
+H-10: { wave: 4, needs: [H-02] }            # deferred
+V-01a: { wave: 1, needs: [F-06, S-01, S-02] }
+V-01b: { wave: 2, needs: [V-01a] }
+V-02: { wave: 1, needs: [S-02], soft: [V-01a] }
+V-03a: { wave: 1, needs: [F-06] }
+V-03b: { wave: 2, needs: [V-03a, V-04] }
+V-03c: { wave: 2, needs: [V-03a, V-04] }
+V-04: { wave: 1, needs: [F-06] }
+V-05: { wave: 5, needs: [V-03a, V-04, W-07, C-05] }
+V-06: { wave: 5, needs: [V-03b, V-04, C-05, P-02] }
+V-07: { wave: 6, needs: [V-03c, H-03, H-05] }
+V-08: { wave: 2, needs: [V-02], soft: [V-01a] }
+V-09: { wave: 2, needs: [V-01a] }
+V-10: { wave: 5, needs: [V-02, V-03a, C-05] }
+V-11: { wave: 2, needs: [V-03a] }           # deferred

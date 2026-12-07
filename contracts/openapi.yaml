@@ -1,0 +1,110 @@
+# Skeleton generated from CT-3. Fill in schemas as routes are built (F-04 and later).
+openapi: 3.0.3
+info: { title: Smart Mirror proxy, version: '1' }
+paths:
+  /api/geocode:
+    get:
+      summary: "{ name, lat, lon, country }[]"
+      x-used-by: "W-06"
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+      responses: { '200': { description: OK } }
+  /api/home/entities:
+    get:
+      summary: "SmartDevice[]"
+      x-used-by: "H-01, H-02"
+      responses: { '200': { description: OK } }
+  /api/home/service:
+    post:
+      summary: "{ entityId, action, attrs } result"
+      x-used-by: "H-03 to H-07"
+      responses: { '200': { description: OK } }
+  /api/news:
+    get:
+      summary: "ApiResult<NewsArticle[]>"
+      x-used-by: "N-01 to N-04, C-03a"
+      parameters:
+        - { name: country, in: query, schema: { type: string } }
+        - { name: lang, in: query, schema: { type: string } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string } }
+      responses: { '200': { description: OK } }
+  /api/pair/request:
+    post:
+      summary: "PIN request, session token"
+      x-used-by: "C-02a"
+      responses: { '200': { description: OK } }
+  /api/pair/verify:
+    post:
+      summary: "PIN request, session token"
+      x-used-by: "C-02a"
+      responses: { '200': { description: OK } }
+  /api/podcasts/search:
+    get:
+      summary: "PodcastShow[]"
+      x-used-by: "C-09a"
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+      responses: { '200': { description: OK } }
+  /api/podcasts/{showId}/episodes:
+    get:
+      summary: "ApiResult<PodcastEpisode[]>"
+      x-used-by: "C-09b"
+      responses: { '200': { description: OK } }
+  /api/profile:
+    get:
+      summary: "UserProfile"
+      x-used-by: "C-01, C-02b, C-04"
+      responses: { '200': { description: OK } }
+    put:
+      summary: "UserProfile"
+      x-used-by: "C-01, C-02b, C-04"
+      responses: { '200': { description: OK } }
+  /api/settings:
+    get:
+      summary: "AppSettings"
+      x-used-by: "F-05, C-02b"
+      responses: { '200': { description: OK } }
+    put:
+      summary: "AppSettings"
+      x-used-by: "F-05, C-02b"
+      responses: { '200': { description: OK } }
+  /api/spotify/callback:
+    get:
+      summary: "OAuth redirect, access token, MediaTrack[] groups"
+      x-used-by: "P-06a to P-06c"
+      responses: { '200': { description: OK } }
+  /api/spotify/login:
+    get:
+      summary: "OAuth redirect, access token, MediaTrack[] groups"
+      x-used-by: "P-06a to P-06c"
+      responses: { '200': { description: OK } }
+  /api/spotify/playlists:
+    get:
+      summary: "OAuth redirect, access token, MediaTrack[] groups"
+      x-used-by: "P-06a to P-06c"
+      responses: { '200': { description: OK } }
+  /api/spotify/token:
+    get:
+      summary: "OAuth redirect, access token, MediaTrack[] groups"
+      x-used-by: "P-06a to P-06c"
+      responses: { '200': { description: OK } }
+  /api/videos:
+    get:
+      summary: "ApiResult<VideoItem[]>"
+      x-used-by: "C-08a"
+      parameters:
+        - { name: channels, in: query, schema: { type: string } }
+      responses: { '200': { description: OK } }
+  /api/weather:
+    get:
+      summary: "ApiResult<WeatherData>"
+      x-used-by: "W-01 to W-08, V-05"
+      parameters:
+        - { name: lat, in: query, schema: { type: string } }
+        - { name: lon, in: query, schema: { type: string } }
+        - { name: units, in: query, schema: { type: string } }
+      responses: { '200': { description: OK } }
+x-websockets:
+  - { path: /ws/home, payload: "Home Assistant state_changed relay", used-by: "H-06, H-09" }
+  - { path: /ws/remote, payload: "RemoteMessage (CT-4)", used-by: "C-02c, P-09" }
