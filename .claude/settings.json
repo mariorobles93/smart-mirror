@@ -1,4 +1,5 @@
 {
+  "showThinkingSummaries": true,
   "permissions": {
     "allow": [
       "Edit",
@@ -10,6 +11,10 @@
       "Bash(npm run e2e:*)",
       "Bash(npm run contracts:check)",
       "Bash(npx ng generate:*)",
+      "Bash(npx tsc:*)",
+      "Bash(node --test:*)",
+      "PowerShell(npx tsc:*)",
+      "PowerShell(node --test:*)",
       "Bash(python tools/*)",
       "Bash(python3 tools/*)",
       "Bash(git status:*)",
