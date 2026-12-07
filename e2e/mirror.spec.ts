@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures';
 
 test.describe('mirror screen', () => {
-  test('opens on /mirror at 1080x1920 on pure black, with its regions', async ({ page }) => {
+  test('opens on /mirror at 1080x1920 on pure black, with its overlay layer', async ({ page }) => {
     const settings = page.waitForResponse((r) => r.url().endsWith('/api/settings'));
     await page.goto('/');
     await expect(page).toHaveURL(/\/mirror$/);
@@ -15,7 +15,8 @@ test.describe('mirror screen', () => {
 
     const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     expect(background).toBe('rgb(0, 0, 0)');
-    expect(await page.locator('[data-region]').count()).toBeGreaterThan(0);
+    // No widgets are registered yet: only the (empty) overlay layer is in the DOM.
+    await expect(page.locator('[data-zone]')).toHaveCount(1);
   });
 
   test('unknown routes fall back to the mirror', async ({ page }) => {
