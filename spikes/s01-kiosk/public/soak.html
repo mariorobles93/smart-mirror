@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>S-01 soak</title>
+    <link rel="stylesheet" href="spike.css" />
+    <style>
+      /* A rough stand-in for the mirror's steady-state load: a ticking clock, slow fades, a rotating list, an optional video. */
+      .soak {
+        height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr auto auto;
+        padding: 4vmin;
+        box-sizing: border-box;
+      }
+      #clock {
+        font-size: 12vmin;
+        font-weight: 200;
+      }
+      #news {
+        overflow: hidden;
+      }
+      #news li {
+        animation: fade 15s ease-in-out infinite;
+        font-size: 2vmin;
+        margin: 0.4em 0;
+      }
+      @keyframes fade {
+        0%,
+        100% {
+          opacity: 0.35;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+      #orbit {
+        width: 30vmin;
+        height: 30vmin;
+      }
+      #video {
+        width: 60vmin;
+        aspect-ratio: 16 / 9;
+      }
+      #stats {
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="soak">
+      <div id="clock">--:--:--</div>
+      <ul id="news"></ul>
+      <div>
+        <canvas id="orbit" width="400" height="400"></canvas>
+        <div id="video"></div>
+      </div>
+      <div id="stats" class="muted">starting…</div>
+    </div>
+    <script type="module" src="soak.js"></script>
+  </body>
+</html>

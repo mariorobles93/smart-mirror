@@ -1,0 +1,52 @@
+/* Mirror rules from AGENTS.md: pure black, light text, no filled panels, relative units. */
+html,
+body {
+  margin: 0;
+  background: #000;
+  color: #e8e8e8;
+  font-family: system-ui, sans-serif;
+  font-size: 1.6vmin;
+}
+.page {
+  padding: 4vmin;
+  max-width: 90vw;
+}
+h1 {
+  font-weight: 300;
+  font-size: 4vmin;
+}
+h2 {
+  font-weight: 400;
+  font-size: 2.6vmin;
+  margin-top: 4vmin;
+  border-bottom: 1px solid #333;
+}
+a {
+  color: #9cf;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid #666;
+  border-radius: 0.4em;
+  padding: 0.4em 0.8em;
+  margin: 0.2em 0.4em 0.2em 0;
+}
+input {
+  min-width: 30ch;
+}
+.pass {
+  color: #7d7;
+}
+.fail {
+  color: #f77;
+}
+.muted {
+  color: #888;
+}
+pre {
+  white-space: pre-wrap;
+  font-size: 1.3vmin;
+}

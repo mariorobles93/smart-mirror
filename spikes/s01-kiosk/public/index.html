@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>S-01 kiosk spike</title>
+    <link rel="stylesheet" href="spike.css" />
+  </head>
+  <body>
+    <main class="page">
+      <h1>S-01 kiosk spike</h1>
+      <p id="device">Device: …</p>
+      <ul class="links">
+        <li>
+          <a href="soak.html">Soak test</a>: run for 24 hours (add <code>?youtube=VIDEO_ID</code> to
+          loop a muted video too).
+        </li>
+        <li>
+          <a href="media.html">Media test</a>: Widevine, Spotify Web Playback SDK, Spotify Connect
+          fallback and YouTube IFrame.
+        </li>
+      </ul>
+    </main>
+    <script type="module">
+      const info = await fetch('/info').then((r) => r.json());
+      document.getElementById('device').textContent =
+        `Device: ${info.device} (sampling every ${info.intervalSec} s)`;
+    </script>
+  </body>
+</html>

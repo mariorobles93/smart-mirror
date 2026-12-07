@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>S-01 media test</title>
+    <link rel="stylesheet" href="spike.css" />
+    <style>
+      #yt-host {
+        width: 60vmin;
+        aspect-ratio: 16 / 9;
+      }
+      .row {
+        margin: 0.6em 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <h1>S-01 media test</h1>
+      <p class="muted">
+        Open this page at <code>http://127.0.0.1:8090/media.html</code> in the kiosk Chromium build
+        on the device under test.
+      </p>
+
+      <h2>1. Environment and Widevine</h2>
+      <div id="env" class="row">checking…</div>
+
+      <h2>2. Spotify sign-in</h2>
+      <p class="muted">
+        Needs a Spotify app (developer.spotify.com) with redirect URI
+        <code id="redirect"></code> and a Premium account. The client id is not a secret; the access
+        token stays in this page's memory and is never sent to the collector.
+      </p>
+      <div class="row">
+        <input id="client-id" placeholder="Spotify client id" />
+        <button id="login">Sign in to Spotify</button>
+        <span id="login-status"></span>
+      </div>
+      <div class="row"><input id="track" placeholder="spotify:track:…" /></div>
+
+      <h2>3. Spotify Web Playback SDK (plays on this device, needs Widevine)</h2>
+      <div class="row">
+        <button id="sdk-connect">Connect</button>
+        <button id="sdk-play">Play</button>
+        <button id="sdk-pause">Pause</button>
+        <button id="sdk-seek">Seek to 60 s</button>
+        <button id="sdk-vol">Volume 30%</button>
+      </div>
+      <div id="sdk-status" class="row">not run</div>
+
+      <h2>4. Fallback: control a Spotify Connect device</h2>
+      <div class="row">
+        <button id="connect-list">List devices</button>
+        <select id="connect-devices"></select>
+        <button id="connect-play">Play there</button>
+        <button id="connect-pause">Pause</button>
+      </div>
+      <div id="connect-status" class="row">not run</div>
+
+      <h2>5. YouTube IFrame</h2>
+      <div class="row">
+        <input id="yt-id" placeholder="YouTube video id or URL (any embeddable video)" />
+        <button id="yt-load">Load and play</button>
+        <button id="yt-pause">Pause</button>
+        <button id="yt-seek">Seek to 60 s</button>
+      </div>
+      <div id="yt-host"></div>
+      <div id="yt-status" class="row">not run</div>
+
+      <h2>6. Microphone and speaker (for V5)</h2>
+      <div class="row">
+        <button id="mic">Test microphone for 5 s</button>
+        <span id="mic-status"></span>
+      </div>
+      <div class="row">
+        <textarea
+          id="notes"
+          rows="4"
+          cols="80"
+          placeholder="Notes: display output (1080p/4K), audible from speaker, anything odd"
+        ></textarea>
+      </div>
+
+      <h2>7. Save</h2>
+      <div class="row">
+        <button id="save">Save results to the collector</button>
+        <span id="save-status"></span>
+      </div>
+      <pre id="results"></pre>
+    </main>
+    <script type="module" src="media.js"></script>
+  </body>
+</html>
