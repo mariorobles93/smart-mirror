@@ -10,7 +10,7 @@ Progress: 8 of 294 points done (excluding Won't).
 | [F-06](stories/F-06.md) | Angular application scaffold and architecture | V1 | Must | 5 | 0 | none | done |
 | [S-01](stories/S-01.md) | Kiosk hardware and DRM spike | pre-V1 | Must | 3 | 0 | none | in-progress |
 | [S-02](stories/S-02.md) | Speech engine spike | pre-V2 | Must | 3 | 0 | none | blocked |
-| [S-03](stories/S-03.md) | Data source feasibility spike | pre-V1 | Must | 3 | 0 | none | todo |
+| [S-03](stories/S-03.md) | Data source feasibility spike | pre-V1 | Must | 3 | 0 | none | blocked |
 | [F-02](stories/F-02.md) | Kiosk start-up and self-recovery | V1 | Must | 5 | 1 | F-06 | todo |
 | [F-04](stories/F-04.md) | Backend proxy for third-party APIs | V1 | Must | 5 | 1 | F-06, S-03 | todo |
 | [F-05](stories/F-05.md) | Central settings | V1 | Must | 5 | 1 | F-06 | todo |
