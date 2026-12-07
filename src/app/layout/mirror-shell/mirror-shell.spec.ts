@@ -13,6 +13,7 @@ import { readFileSync } from 'node:fs';
 import { declarations, stripComments } from '../../../testing/css';
 import { SettingsService } from '../../core/config/settings.service';
 import { LocalStore, MemoryStore } from '../../core/storage/local-store';
+import { MAX_SHIFT_PX } from '../../core/dim';
 import { DIM_API } from './dim';
 import { MirrorShell } from './mirror-shell';
 import { ZONE_ROWS, gridTemplate, provideMirrorWidgets, type MirrorZone } from './zones';
@@ -237,6 +238,16 @@ describe('MirrorShell', () => {
     const main = el.querySelector<HTMLElement>('main');
     expect(main?.style.filter).toBe('brightness(0.6)');
     expect(main?.style.transform).toBe('translate(3px, -2px)');
+  });
+
+  it('animates the shift and dimming, and its padding is wider than the shift (F-03)', () => {
+    const mirror = rule('.mirror');
+    const transition = declarations(mirror, 'transition').join(' ');
+    expect(transition).toMatch(/transform \d+s/);
+    expect(transition).toMatch(/filter \d+s/);
+    expect(declarations(mirror, 'padding')).toEqual(['var(--mirror-space-5)']);
+    // --mirror-space-5 is 5vmin: 54 px on the 1080x1920 portrait screen, 36 px even at 720 px.
+    expect((5 / 100) * 720).toBeGreaterThan(MAX_SHIFT_PX);
   });
 
   it('paints the mirror black with transparent zones and overlay (F-01 AC1)', () => {

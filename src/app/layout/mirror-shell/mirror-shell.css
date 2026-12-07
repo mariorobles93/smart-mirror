@@ -26,6 +26,13 @@
   padding: var(--mirror-space-5);
   background: var(--mirror-bg);
   color: var(--mirror-text);
+  /*
+   * F-03: the burn-in shift (at most 10 px) and night dimming ease in slowly. The padding above
+   * (5vmin, 54 px at 1080x1920) is wider than the shift, so content never leaves the screen.
+   */
+  transition:
+    transform 3s ease-in-out,
+    filter 10s ease-in-out;
 }
 
 /* No filled panels: zones are transparent and clip their own content. */
