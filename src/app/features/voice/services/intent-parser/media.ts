@@ -22,16 +22,16 @@ const NEWS_WORDS = /\b(news|headlines?|story|article|reading)\b/;
 const PLAY =
   /^(play|put on|start|listen to|i want to (hear|listen to|watch)|watch|resume|continue|unpause|keep playing)\b/;
 const PAUSE = /\b(pause|hold on|wait)\b/;
-const STOP =
-  /^(stop|stop it|stop that|stop playing|enough|be quiet|quiet|silence|shut up|turn it off)\b/;
+const STOP = /^(stop|stop it|stop that|stop playing|enough|be quiet|quiet|silence|shut up)\b/;
 const NEXT = /\b(next|skip)\b/;
-const PREVIOUS = /\b(previous|go back|back|last (song|track|episode|one)|play that again)\b/;
+const PREVIOUS = /\b(previous|go back|back|last (song|track|episode|one))\b/;
 const UP = /\b(louder|turn it up|turn up|volume up|raise the volume|increase the volume)\b/;
 const DOWN =
   /\b(quieter|softer|turn it down|turn down|volume down|lower the volume|decrease the volume)\b/;
 
 /** Words that point at another intent: a media reading is then unlikely. */
-const OTHER_DOMAIN = /\b(weather|forecast|lights?|lamp|thermostat|heating|door|lock|temperature)\b/;
+const OTHER_DOMAIN =
+  /\b(weather|forecast|lights?|lamps?|thermostat|heating|door|lock|unlock|temperature|scene|mode|fan|heater|plug|turn (it|them) (on|off))\b/;
 
 function target(t: string): string | null {
   if (PODCAST.test(t)) return 'podcast';
