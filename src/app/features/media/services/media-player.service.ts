@@ -66,6 +66,8 @@ interface PlayerState {
   /** Whether the active provider can change its volume. */
   volumeControl: boolean;
   repeat: RepeatMode;
+  /** Counts every start of a track, so watchers can tell a restart of the same track. */
+  startId: number;
 }
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -90,6 +92,7 @@ export class MediaPlayerService implements PlayerApi {
     error: null,
     volumeControl: true,
     repeat: 'off',
+    startId: 0,
   });
   readonly #random = inject(QUEUE_RANDOM);
   readonly #providers = new Map<MediaTrack['provider'], MediaProvider>();
@@ -116,6 +119,8 @@ export class MediaPlayerService implements PlayerApi {
   readonly rateAdjustable = this.#store.select((s) => s.current?.type === 'podcast');
   readonly volumeControl = this.#store.select((s) => s.volumeControl);
   readonly repeat = this.#store.select((s) => s.repeat);
+  /** Bumped each time a track starts loading (P-08 uses it to resume once per start). */
+  readonly startId = this.#store.select((s) => s.startId);
 
   registerProvider(p: MediaProvider): void {
     this.#unsubscribe.get(p.id)?.();
@@ -270,6 +275,22 @@ export class MediaPlayerService implements PlayerApi {
     this.#store.patch({ queue: [], repeat: 'off' });
   }
 
+  /**
+   * Puts back a saved current track and queue (P-08) without playing them: `play()` then starts
+   * the current track. Ignored once anything is playing or queued, so it never overwrites a session.
+   */
+  restore(current: MediaTrack | null, queue: readonly MediaTrack[]): boolean {
+    const s = this.#store.state();
+    if (s.current || s.queue.length > 0 || s.status !== 'idle') return false;
+    this.#store.patch({
+      current,
+      queue: queue.slice(0, MAX_QUEUE_LENGTH),
+      progress: 0,
+      duration: current?.durationSec ?? 0,
+    });
+    return true;
+  }
+
   /** Stops playback and forgets the current track; the queue stays. */
   stop(): void {
     this.#token++;
@@ -309,6 +330,7 @@ export class MediaPlayerService implements PlayerApi {
           ? [...s.history, previous].slice(-50)
           : s.history,
       status: 'loading',
+      startId: s.startId + 1,
       progress: 0,
       duration: track.durationSec ?? 0,
       error: null,
