@@ -3,13 +3,15 @@
 //
 //   node tests/mock-api/server.mjs [--port 4300] [--static dist/smart-mirror/browser]
 //
-// /api/settings is the real F-05 route on a throwaway file, so e2e exercises the actual handler.
+// /api/settings and /api/profile are the real F-05 and C-01 routes on throwaway files, so e2e
+// exercises the actual handlers.
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createProfileRoute } from '../../server/routes/profile/profile-route.mjs';
 import { createSettingsRoute } from '../../server/routes/settings/settings-route.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -38,13 +40,15 @@ const TYPES = {
  */
 export function createMockServer(options = {}) {
   const staticDir = options.staticDir ? resolve(options.staticDir) : null;
-  const settingsFile =
-    options.settingsFile ?? join(mkdtempSync(join(tmpdir(), 'mirror-e2e-')), 'settings.json');
+  const dataDir = mkdtempSync(join(tmpdir(), 'mirror-e2e-'));
+  const settingsFile = options.settingsFile ?? join(dataDir, 'settings.json');
   const settings = createSettingsRoute({ file: settingsFile });
+  const profile = createProfileRoute({ file: join(dataDir, 'profile.json') });
 
   return createServer(async (req, res) => {
     const path = decodeURIComponent((req.url ?? '/').split('?')[0]);
     if (await settings(req, res)) return;
+    if (await profile(req, res)) return;
 
     if (path.startsWith('/api/')) {
       const route = MOCK_ROUTES[path];
