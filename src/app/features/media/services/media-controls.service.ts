@@ -8,15 +8,30 @@ import {
   type EnvironmentProviders,
 } from '@angular/core';
 import type { CommandName, CommandResult } from '@contracts/remote';
-import { CommandRegistryService, registerCommand } from '../../../core/commands';
+import { CommandRegistryService, registerCommand, type CommandArgs } from '../../../core/commands';
 import { MediaPlayerService, provideMediaPlayer } from './media-player.service';
 import { MediaSessionPort, type MediaKeyAction } from './media-session';
 
 export const SPOKEN_NOTHING_TO_PLAY = "There's nothing to play.";
 export const SPOKEN_END_OF_QUEUE = "That's the end of the queue.";
+export const SPOKEN_NOT_SEEKABLE = "You can't skip around in a live stream.";
+export const SPOKEN_NO_VOLUME = "This player's volume can't be changed here.";
+export const SPOKEN_NO_RATE = 'Speed can only be changed for podcasts.';
+export const SPOKEN_BAD_ARGS = "Sorry, I didn't catch the amount.";
 
-/** Keyboard keys (`KeyboardEvent.key`) and the command each one runs. Space toggles play/pause. */
-export const MEDIA_KEY_BINDINGS: Readonly<Record<string, CommandName | 'toggle'>> = {
+/** Arrow keys jump this far (s). */
+export const SEEK_STEP_SECONDS = 10;
+/** Arrow keys change the volume by this much (0 to 1 scale). */
+export const VOLUME_STEP = 0.1;
+/** `<` and `>` change the podcast speed by this much. */
+export const RATE_STEP = 0.25;
+
+/** What a key does: toggle play/pause, run a command (with args), or nudge the podcast speed. */
+export type KeyBinding =
+  'toggle' | CommandName | { cmd: CommandName; args: CommandArgs } | { rateDelta: number };
+
+/** Keyboard keys (`KeyboardEvent.key`) and what each one does. Space toggles play/pause. */
+export const MEDIA_KEY_BINDINGS: Readonly<Record<string, KeyBinding>> = {
   MediaPlayPause: 'toggle',
   ' ': 'toggle',
   k: 'toggle',
@@ -27,6 +42,12 @@ export const MEDIA_KEY_BINDINGS: Readonly<Record<string, CommandName | 'toggle'>
   n: 'media.next',
   MediaTrackPrevious: 'media.previous',
   p: 'media.previous',
+  ArrowLeft: { cmd: 'media.seek', args: { delta: -SEEK_STEP_SECONDS } },
+  ArrowRight: { cmd: 'media.seek', args: { delta: SEEK_STEP_SECONDS } },
+  ArrowUp: { cmd: 'media.volume', args: { delta: VOLUME_STEP } },
+  ArrowDown: { cmd: 'media.volume', args: { delta: -VOLUME_STEP } },
+  '<': { rateDelta: -RATE_STEP },
+  '>': { rateDelta: RATE_STEP },
 };
 
 const MEDIA_SESSION_ACTIONS: Readonly<Record<MediaKeyAction, CommandName>> = {
@@ -43,9 +64,18 @@ const ok = (message?: string, spoken?: string): CommandResult => ({
   ...(spoken ? { spoken } : {}),
 });
 
+const refuse = (message: string, spoken: string): CommandResult => ({ ok: false, message, spoken });
+
+/** A finite number from a command arg; voice slots arrive as strings. */
+function num(v: unknown): number | undefined {
+  const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v;
+  return typeof n === 'number' && Number.isFinite(n) ? n : undefined;
+}
+
 /**
- * Play, pause, next and previous (P-02). Registers the `media.*` command handlers (CT-4) so voice,
- * the phone and the keyboard all go through the command registry and behave the same.
+ * Play, pause, next, previous (P-02), seek, volume and podcast speed (P-03). Registers the
+ * `media.*` command handlers (CT-4) so voice, the phone and the keyboard all go through the
+ * command registry and behave the same.
  */
 @Injectable({ providedIn: 'root' })
 export class MediaControlsService {
@@ -57,6 +87,8 @@ export class MediaControlsService {
     registerCommand('media.pause', () => Promise.resolve(this.pause()));
     registerCommand('media.next', () => Promise.resolve(this.next()));
     registerCommand('media.previous', () => Promise.resolve(this.previous()));
+    registerCommand('media.seek', (args) => Promise.resolve(this.seek(args)));
+    registerCommand('media.volume', (args) => Promise.resolve(this.volume(args)));
   }
 
   /** Resumes, restarts the current track, or starts the queue; does nothing when there is none. */
@@ -89,6 +121,38 @@ export class MediaControlsService {
     return ok();
   }
 
+  /**
+   * `media.seek` with `{ seconds }` (absolute) or `{ delta }` (relative, may be negative).
+   * Clamped to the track; ignored for live streams.
+   */
+  seek(args: CommandArgs): CommandResult {
+    const seconds = num(args['seconds']);
+    const delta = num(args['delta']);
+    if (seconds === undefined && delta === undefined) return refuse('bad-args', SPOKEN_BAD_ARGS);
+    if (!this.#player.seekable()) return refuse('not-seekable', SPOKEN_NOT_SEEKABLE);
+    this.#player.seek(seconds ?? this.#player.progress() + (delta ?? 0));
+    return ok();
+  }
+
+  /** `media.volume` with `{ level }` (0 to 1) or `{ delta }`; out-of-range values are clamped. */
+  volume(args: CommandArgs): CommandResult {
+    const level = num(args['level']);
+    const delta = num(args['delta']);
+    if (level === undefined && delta === undefined) return refuse('bad-args', SPOKEN_BAD_ARGS);
+    if (this.#player.current() && !this.#player.volumeControl()) {
+      return refuse('no-volume-control', SPOKEN_NO_VOLUME);
+    }
+    this.#player.setVolume(level ?? this.#player.volume() + (delta ?? 0));
+    return ok();
+  }
+
+  /** Podcast speed, 0.5x to 3x (clamped). There is no CT-4 command for it yet. */
+  setRate(rate: number): CommandResult {
+    if (!this.#player.rateAdjustable()) return refuse('not-supported', SPOKEN_NO_RATE);
+    this.#player.setRate(rate);
+    return ok();
+  }
+
   /** Pauses when playing (or loading), else plays. */
   toggle(): Promise<CommandResult> {
     const busy = this.#player.isPlaying() || this.#player.status() === 'loading';
@@ -96,8 +160,13 @@ export class MediaControlsService {
   }
 
   /** Runs a binding from `MEDIA_KEY_BINDINGS` or a media-session action through the registry. */
-  run(target: CommandName | 'toggle'): Promise<CommandResult> {
-    return target === 'toggle' ? this.toggle() : this.#registry.dispatch(target);
+  run(binding: KeyBinding): Promise<CommandResult> {
+    if (binding === 'toggle') return this.toggle();
+    if (typeof binding === 'string') return this.#registry.dispatch(binding);
+    if ('rateDelta' in binding) {
+      return Promise.resolve(this.setRate(this.#player.rate() + binding.rateDelta));
+    }
+    return this.#registry.dispatch(binding.cmd, binding.args);
   }
 }
 
@@ -112,8 +181,8 @@ function isEditable(target: EventTarget | null): boolean {
 }
 
 /**
- * Binds the keyboard and the OS media keys to the playback commands. Key auto-repeat, keys with
- * Ctrl/Alt/Meta and keys typed into form fields are ignored.
+ * Binds the keyboard and the OS media keys to the playback commands. Keys with Ctrl/Alt/Meta and
+ * keys typed into form fields are ignored; auto-repeat only repeats seek and volume.
  */
 @Injectable({ providedIn: 'root' })
 export class MediaKeyBindings {
@@ -143,11 +212,13 @@ export class MediaKeyBindings {
   }
 
   #onKey(e: KeyboardEvent): void {
-    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || isEditable(e.target)) return;
-    const target = MEDIA_KEY_BINDINGS[e.key];
-    if (!target) return;
+    if (e.ctrlKey || e.altKey || e.metaKey || isEditable(e.target)) return;
+    const binding = MEDIA_KEY_BINDINGS[e.key];
+    if (!binding) return;
     e.preventDefault();
-    void this.#controls.run(target);
+    // Holding an arrow keeps seeking or changing volume; holding play/pause or skip does not repeat.
+    if (e.repeat && (typeof binding === 'string' || 'rateDelta' in binding)) return;
+    void this.#controls.run(binding);
   }
 }
 

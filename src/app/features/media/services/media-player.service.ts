@@ -24,6 +24,23 @@ export const RESTART_THRESHOLD_SECONDS = 3;
 export const MIN_RATE = 0.5;
 export const MAX_RATE = 3;
 
+/**
+ * Optional, feature-local capability (not part of CT-2): a provider that cannot change its volume
+ * (some iframe players) sets `volumeControl = false`, and the player then leaves it alone.
+ */
+export interface VolumeCapability {
+  readonly volumeControl?: boolean;
+}
+
+function hasVolumeControl(p: MediaProvider | null): boolean {
+  return p !== null && (p as MediaProvider & VolumeCapability).volumeControl !== false;
+}
+
+/** Speed only applies to podcasts; music and video always play at normal speed (P-03). */
+function rateFor(track: MediaTrack | null, rate: number): number {
+  return track?.type === 'podcast' ? rate : 1;
+}
+
 interface PlayerState {
   current: MediaTrack | null;
   queue: MediaTrack[];
@@ -34,6 +51,8 @@ interface PlayerState {
   volume: number;
   rate: number;
   error: PlayerError | null;
+  /** Whether the active provider can change its volume. */
+  volumeControl: boolean;
 }
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -56,6 +75,7 @@ export class MediaPlayerService implements PlayerApi {
     volume: 1,
     rate: 1,
     error: null,
+    volumeControl: true,
   });
   readonly #providers = new Map<MediaTrack['provider'], MediaProvider>();
   readonly #unsubscribe = new Map<MediaTrack['provider'], () => void>();
@@ -75,6 +95,11 @@ export class MediaPlayerService implements PlayerApi {
   readonly rate = this.#store.select((s) => s.rate);
   readonly status = this.#store.select((s) => s.status);
   readonly error = this.#store.select((s) => s.error);
+  /** A live stream (no known duration) cannot seek. */
+  readonly seekable = this.#store.select((s) => s.current !== null && s.duration > 0);
+  /** Speed can be changed for podcasts only. */
+  readonly rateAdjustable = this.#store.select((s) => s.current?.type === 'podcast');
+  readonly volumeControl = this.#store.select((s) => s.volumeControl);
 
   registerProvider(p: MediaProvider): void {
     this.#unsubscribe.get(p.id)?.();
@@ -140,24 +165,28 @@ export class MediaPlayerService implements PlayerApi {
     void this.#start(prev, { keepHistory: true });
   }
 
+  /** Jumps to `s` seconds, clamped to the track. Ignored for live streams (no known duration). */
   seek(s: number): void {
     const { duration } = this.#store.state();
-    const target = clamp(s, 0, duration > 0 ? duration : Number.POSITIVE_INFINITY);
+    if (!this.seekable() || !Number.isFinite(s)) return;
+    const target = clamp(s, 0, duration);
     this.#active?.seek(target);
     this.#lastProgressAt = Number.NEGATIVE_INFINITY;
     this.#store.patch({ progress: target });
   }
 
   setVolume(v: number): void {
+    if (!Number.isFinite(v)) return;
     const volume = clamp(v, 0, 1);
     this.#store.patch({ volume });
-    this.#active?.setVolume(volume);
+    this.#applyVolume(this.#active, volume);
   }
 
   setRate(r: number): void {
+    if (!Number.isFinite(r)) return;
     const rate = clamp(r, MIN_RATE, MAX_RATE);
     this.#store.patch({ rate });
-    this.#active?.setRate?.(rate);
+    this.#active?.setRate?.(rateFor(this.current(), rate));
   }
 
   enqueue(t: MediaTrack, opts?: { playNext?: boolean }): void {
@@ -202,6 +231,7 @@ export class MediaPlayerService implements PlayerApi {
       progress: 0,
       duration: track.durationSec ?? 0,
       error: null,
+      volumeControl: hasVolumeControl(provider ?? null),
     }));
     if (!provider) {
       this.#fail(new Error(`No player for ${track.provider} is available.`));
@@ -211,13 +241,22 @@ export class MediaPlayerService implements PlayerApi {
       await provider.load(track);
       if (token !== this.#token) return;
       this.#loaded = true;
-      provider.setVolume(this.volume());
-      provider.setRate?.(this.rate());
+      this.#applyVolume(provider, this.volume());
+      provider.setRate?.(rateFor(track, this.rate()));
       await provider.play();
       if (token !== this.#token) return;
       this.#store.patch({ status: 'playing' });
     } catch (err) {
       if (token === this.#token) this.#fail(err);
+    }
+  }
+
+  #applyVolume(provider: MediaProvider | null, volume: number): void {
+    if (!provider || !hasVolumeControl(provider)) return;
+    try {
+      provider.setVolume(volume);
+    } catch {
+      this.#store.patch({ volumeControl: false }); // the provider refused: treat as no control
     }
   }
 
