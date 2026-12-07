@@ -1,18 +1,29 @@
-/* Mirror base: pure black (black is what a two-way mirror lets through), light text, relative units. */
-:root {
-  color-scheme: dark;
-  --mirror-bg: #000;
-  --mirror-text: #f2f2f2;
-  --mirror-text-dim: #a6a6a6;
-}
+@import './app/shared/styles/theme.css';
 
+/* Mirror base: pure black, light text, relative units. Tokens live in shared/styles/theme.css. */
 html,
 body {
   margin: 0;
   block-size: 100%;
   background: var(--mirror-bg);
   color: var(--mirror-text);
-  font-family: system-ui, sans-serif;
-  /* Scales with the shorter screen side: about 22px at 1080x1920. */
-  font-size: 2vmin;
+  font-family: var(--mirror-font-family);
+  font-weight: var(--mirror-font-weight);
+  /* rem follows the body size: about 22px at 1080x1920. */
+  font-size: var(--mirror-font-size-body);
+}
+
+/* No scrollbars anywhere (the companion page can still scroll by touch). */
+html {
+  scrollbar-width: none;
+}
+::-webkit-scrollbar {
+  display: none;
+}
+
+/* Bright images would glow through the two-way glass. */
+img,
+picture,
+[data-mirror-media] {
+  filter: brightness(var(--mirror-media-brightness));
 }

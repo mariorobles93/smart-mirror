@@ -1,0 +1,33 @@
+/*
+ * Mirror theme tokens (F-01). Black is what a two-way mirror lets through, so the background is
+ * pure #000 and only light text and thin outlines may glow. Widgets use these variables and never
+ * hard-code colours or fill their own background (enforced by shared/styles/theme-guard.spec.ts).
+ * Sizes use vmin so the 1080x1920 portrait baseline scales to landscape and 4K; the px floors keep
+ * text legible through the glass on small screens.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Colour. Every text colour keeps at least 7:1 contrast on --mirror-bg (WCAG AAA). */
+  --mirror-bg: #000;
+  --mirror-text: #f2f2f2; /* 18.8:1 */
+  --mirror-text-dim: #a6a6a6; /* 8.6:1, secondary text, outlines */
+
+  /* Type scale. About 17 / 22 / 38 / 97 px at 1080x1920. */
+  --mirror-font-family: system-ui, sans-serif;
+  --mirror-font-size-min: max(1.6vmin, 16px);
+  --mirror-font-size-body: max(2vmin, 18px);
+  --mirror-font-size-large: max(3.5vmin, 28px);
+  --mirror-font-size-display: max(9vmin, 64px);
+  --mirror-font-weight: 300;
+
+  /* Spacing. */
+  --mirror-space-1: 1vmin;
+  --mirror-space-2: 2vmin;
+  --mirror-space-4: 4vmin;
+  --mirror-space-5: 5vmin;
+
+  /* Images and thumbnails are dimmed and outlined so they do not wash out the glass. */
+  --mirror-media-brightness: 0.6;
+  --mirror-outline: max(0.15vmin, 1px) solid var(--mirror-text-dim);
+}

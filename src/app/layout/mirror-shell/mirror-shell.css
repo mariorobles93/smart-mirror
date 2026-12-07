@@ -1,3 +1,4 @@
+/* Exactly one viewport, never scrolls: content that does not fit is clipped, not scrolled. */
 :host {
   display: block;
   inline-size: 100vw;
@@ -8,24 +9,28 @@
 
 .mirror {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto 1fr auto;
+  /* minmax(0, ...) stops a widget's content from stretching the grid past the viewport. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
     'top-left top-right'
     'middle middle'
     'bottom bottom';
-  gap: 4vmin;
+  gap: var(--mirror-space-4);
   box-sizing: border-box;
   inline-size: 100%;
   block-size: 100%;
-  padding: 5vmin;
-  background: #000;
-  color: inherit;
+  overflow: hidden;
+  padding: var(--mirror-space-5);
+  background: var(--mirror-bg);
+  color: var(--mirror-text);
 }
 
-/* No filled panels: regions are transparent placeholders. */
+/* No filled panels: regions are transparent and clip their own content. */
 .region {
   min-block-size: 0;
+  min-inline-size: 0;
+  overflow: hidden;
   background: transparent;
 }
 
