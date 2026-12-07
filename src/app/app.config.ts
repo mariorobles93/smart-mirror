@@ -5,6 +5,7 @@ import { routes } from './app.routes';
 import { provideSettings } from './core/config/settings.service';
 import { provideKioskRecovery } from './core/offline';
 import { provideProfile } from './features/profile/profile.service';
+import { provideMirrorWidgets } from './layout/mirror-shell/zones';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -14,5 +15,10 @@ export const appConfig: ApplicationConfig = {
     provideSettings(),
     provideProfile(),
     provideRouter(routes),
+    provideMirrorWidgets({
+      id: 'now-playing',
+      zone: 'media',
+      load: () => import('./features/media/components/now-playing').then((m) => m.NowPlaying),
+    }),
   ],
 };

@@ -1,0 +1,82 @@
+:host {
+  display: block;
+  color: var(--mirror-text);
+  font-family: var(--mirror-font-family);
+  font-weight: var(--mirror-font-weight);
+  opacity: 1;
+  transition: opacity 2s ease;
+}
+
+:host(.faded) {
+  opacity: 0;
+}
+
+.now-playing {
+  display: flex;
+  align-items: center;
+  gap: var(--mirror-space-2);
+  min-width: 0;
+}
+
+.artwork {
+  flex: none;
+  width: 10vmin;
+  height: 10vmin;
+  object-fit: cover;
+  border: var(--mirror-outline);
+  /* Bright covers would wash out the glass. */
+  filter: brightness(var(--mirror-media-brightness));
+}
+
+.placeholder {
+  box-sizing: border-box;
+  padding: 2vmin;
+  fill: none;
+  stroke: var(--mirror-text-dim);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: none;
+}
+
+.details {
+  flex: 1;
+  min-width: 0;
+}
+
+.title,
+.artist {
+  margin: 0;
+  /* Long titles are truncated: a scrolling marquee would draw the eye and keep pixels lit. */
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.title {
+  font-size: var(--mirror-font-size-large);
+}
+
+.artist {
+  font-size: var(--mirror-font-size-body);
+  color: var(--mirror-text-dim);
+}
+
+.progress {
+  margin-top: var(--mirror-space-1);
+  border-bottom: max(0.15vmin, 1px) solid var(--mirror-text-dim);
+}
+
+.progress-fill {
+  border-bottom: max(0.4vmin, 3px) solid var(--mirror-text);
+  margin-bottom: calc(-1 * max(0.15vmin, 1px));
+  transition: width 0.25s linear;
+}
+
+.time {
+  display: flex;
+  justify-content: space-between;
+  margin: var(--mirror-space-1) 0 0;
+  font-size: var(--mirror-font-size-min);
+  color: var(--mirror-text-dim);
+}
