@@ -54,7 +54,7 @@ Progress: 26 of 294 points done (excluding Won't).
 | [C-08a](stories/C-08a.md) | Video suggestion list | V2 | Should | 5 | 3 | C-01, S-03 | todo |
 | [N-03](stories/N-03.md) | Category rotation | V1 | Should | 3 | 3 | N-01, F-05 | todo |
 | [N-04](stories/N-04.md) | News refresh, de-duplication and fallback | V1 | Should | 3 | 3 | N-01, F-05 | todo |
-| [W-08](stories/W-08.md) | Weather alerts | V1 | Could | 5 | 3 | W-07, S-03 | todo |
+| [W-08](stories/W-08.md) | Severe weather notices (forecast-based) | V1 | Could | 5 | 3 | W-07 | todo |
 | [C-03b](stories/C-03b.md) | Relevance scoring and ranking | V2 | Must | 5 | 4 | C-03a | todo |
 | [C-05](stories/C-05.md) | Read news aloud (text-to-speech) | V2 | Must | 5 | 4 | N-04, V-04, S-02 | todo |
 | [H-03](stories/H-03.md) | Control lights and switches | V4 | Must | 5 | 4 | H-02, V-04, C-02c | todo |

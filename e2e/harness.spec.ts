@@ -45,7 +45,7 @@ test.describe('offline guard', () => {
   test('a request to a third-party host fails the test', async ({ page }) => {
     await page.goto('/mirror');
     await page.evaluate(() =>
-      fetch('https://api.openweathermap.org/data/3.0/onecall').catch(() => 0),
+      fetch('https://api.openweathermap.org/data/2.5/forecast').catch(() => 0),
     );
   });
 });

@@ -1,7 +1,8 @@
-// S-03 AC2: compare OpenWeather free 5-day/3-hour forecast with One Call 3.0. Pure; unit-tested.
+// S-03 AC2: OpenWeather free plan only (2.5 current weather + 5-day/3-hour forecast). Pure; unit-tested.
+// No paid plan and no One Call 3.0: see decision 0004.
 
 export const FORECAST_URL = 'https://api.openweathermap.org/data/2.5/forecast';
-export const ONECALL_URL = 'https://api.openweathermap.org/data/3.0/onecall';
+export const CURRENT_URL = 'https://api.openweathermap.org/data/2.5/weather';
 
 /** Local calendar date (YYYY-MM-DD) of a unix time, given the location's UTC offset in seconds. */
 export function localDate(unixSec, offsetSec) {
@@ -27,62 +28,6 @@ export function dailyFromForecast(forecast) {
     days.set(date, d);
   }
   return [...days.values()].map((d) => ({ ...d, partial: d.buckets < 8 }));
-}
-
-/**
- * Daily high/low from One Call 3.0.
- * @param {{ timezone_offset: number, daily: { dt: number, temp: { min: number, max: number } }[] }} onecall
- */
-export function dailyFromOneCall(onecall) {
-  return onecall.daily.map((d) => ({
-    date: localDate(d.dt, onecall.timezone_offset),
-    tempHigh: d.temp.max,
-    tempLow: d.temp.min,
-  }));
-}
-
-/**
- * Per-day difference (forecast-derived minus One Call) for days both cover fully.
- * @param {ReturnType<typeof dailyFromForecast>} fromForecast
- * @param {ReturnType<typeof dailyFromOneCall>} fromOneCall
- */
-export function compareDaily(fromForecast, fromOneCall) {
-  const oc = new Map(fromOneCall.map((d) => [d.date, d]));
-  const rows = [];
-  for (const f of fromForecast) {
-    const o = oc.get(f.date);
-    if (!o || f.partial) continue;
-    rows.push({
-      date: f.date,
-      highDiff: Math.round((f.tempHigh - o.tempHigh) * 10) / 10,
-      lowDiff: Math.round((f.tempLow - o.tempLow) * 10) / 10,
-    });
-  }
-  const abs = (k) => rows.map((r) => Math.abs(r[k]));
-  const mean = (xs) => {
-    if (!xs.length) return undefined;
-    const total = xs.reduce((a, b) => a + b, 0);
-    return Math.round((total / xs.length) * 10) / 10;
-  };
-  return {
-    rows,
-    meanAbsHighDiff: mean(abs('highDiff')),
-    meanAbsLowDiff: mean(abs('lowDiff')),
-    maxAbsDiff: rows.length ? Math.max(...abs('highDiff'), ...abs('lowDiff')) : undefined,
-  };
-}
-
-/**
- * Map One Call alerts to CT-1 WeatherAlert. One Call has no severity field, so severity is
- * taken from the alert tags or left "unknown".
- * @param {{ alerts?: { event: string, end: number, tags?: string[] }[] }} onecall
- */
-export function alertsFromOneCall(onecall) {
-  return (onecall.alerts ?? []).map((a) => ({
-    event: a.event,
-    severity: a.tags?.find((t) => /extreme|severe|moderate|minor/i.test(t)) ?? 'unknown',
-    endsAt: new Date(a.end * 1000).toISOString(),
-  }));
 }
 
 /**

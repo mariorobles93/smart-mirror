@@ -1,6 +1,6 @@
 # 0004: Data sources and quota budget (Google News RSS, OpenWeather, YouTube)
 
-- Status: **proposed**. AC3 (YouTube) is settled. AC1 needs a 7-day poll and AC2 needs an OpenWeather account, both still to do.
+- Status: **proposed**. AC2 (OpenWeather, free plan only) and AC3 (YouTube) are settled. AC1 still needs a 7-day poll.
 - Date: 2026-12-06
 - Story: S-03
 
@@ -9,9 +9,9 @@
 - **Google News RSS** has no official API or SLA. Google can redirect server IPs to a consent page
   (`consent.google.com`, mainly EU), send them to the "unusual traffic" page (`/sorry`), or change the feed format.
   Item links are `news.google.com/rss/articles/...` redirects, not publisher URLs.
-- **OpenWeather**: the free 2.5 forecast gives 5 days in 3-hour steps and no alerts. One Call 3.0 gives true
-  daily min/max and government alerts. It needs the "One Call by Call" subscription, which asks for a card even
-  inside the free daily allowance (1,000 calls a day at the time of writing; check the current pricing page).
+- **OpenWeather**: the free plan has 2.5 current weather and a 5-day forecast in 3-hour steps. It has no daily
+  min/max and no government alerts. One Call 3.0 has both, but it needs a paid "One Call by Call" subscription
+  with a card on file. The product owner ruled that out on 2026-12-06: **free OpenWeather API only, no paid plans.**
 - **YouTube Data API v3** has a default quota of 10,000 units a day. `search.list` costs 100 units; `channels.list`,
   `playlistItems.list` and `videos.list` cost 1 unit each.
 
@@ -29,12 +29,10 @@ _Paste the table printed by `analyse-rss.mjs`._
 
 Notes on redirects and format changes: _…_
 
-### OpenWeather (AC2). Location: _…_
-| Run | 2.5 status | One Call status | Mean abs high diff °C | Mean abs low diff °C | Max abs diff °C | Alerts returned |
-| --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | |
-
-Card on file needed for One Call: _yes / no_. Daily limit set in the OpenWeather account: _…_
+### OpenWeather (AC2). Settled, free plan only
+No comparison with One Call is needed, because One Call is out of scope. The daily high/low logic
+(`dailyFromForecast`) and the call budget (`callsPerDay`) are pinned by `lib/lib.test.mjs`.
+`check-weather.mjs` is an optional live check with a free key.
 
 ### YouTube quota (AC3). Settled.
 Assumptions: every followed channel is refreshed on each refresh, 24 h a day. Up to 5 new video ids per channel per
@@ -64,17 +62,22 @@ Search needs 361 / 721 min for 10 / 20 channels and can't stay under for 50.
   stops scheduled refreshes and serves cached data with `stale: true` (`ApiResult`). Above 4,900 units it also
   refuses on-demand search with `RATE_LIMIT` (`ApiError`).
 
-**OpenWeather (AC2, proposed until the comparison runs):**
-- W-03 daily high/low and W-08 alerts: **One Call 3.0** as the main source for `/api/weather`. One call per
-  refresh fills all of CT-1 `WeatherData` (current, hourly, daily min/max, alerts).
-- Call cap: refresh every 15 min, cached per location in the proxy, about 96 calls a day. Set the **daily limit on
-  the OpenWeather account to 500**, under the 1,000 free calls, so the card is never charged. The proxy also
-  stops at 450 calls a day.
-- Fallback: when the cap is reached or One Call returns 401/429, use the free 2.5 current + 5-day/3-hour forecast.
-  Daily high/low then comes from the min/max of each local day's 3-hour steps (`dailyFromForecast`). `alerts` is
-  left out; it is optional in CT-1. `stale` stays false because the data is fresh, just less precise.
-- If the comparison shows the 3-hour high/low within about 1 °C of One Call, and alerts are not wanted, drop One
-  Call. That removes the card requirement.
+**OpenWeather (AC2, final): free plan only.**
+- Endpoints: `GET /data/2.5/weather` (current) and `GET /data/2.5/forecast` (5 days, 3-hour steps), both with
+  `lat`, `lon` and `units`. Never call One Call 3.0 or any other paid OpenWeather product. Don't create a
+  subscription and don't put a card on file.
+- One refresh is 2 calls, fetched together. Refresh every 15 min, cached per location in the proxy, so about 192
+  calls a day (~5,800 a month). That's far inside the free limits (60 calls a minute, 1,000,000 a month at the time of
+  writing). The proxy also refuses upstream calls above 1,000 a day, which guards against a refresh loop. When
+  it refuses, or when OpenWeather returns 429, it serves the cache with `stale: true`. A free key has no
+  billing, so going over the limit gives a 429 and never a charge.
+- W-02 hourly: the 3-hour steps, used as they come.
+- W-03 daily high/low: group the 3-hour steps by local date (`city.timezone`). High is the max of `temp_max`, low is
+  the min of `temp_min`, and rain chance is the max `pop`. Up to 5 days. The last day is usually partial.
+- W-08 alerts: the free plan has no official alerts. W-08 now derives **forecast-based severe-weather notices**
+  from the 3-hour steps (condition codes and wind/temperature thresholds) and maps them to CT-1 `WeatherAlert`.
+  The banner labels them as forecast-based, not official warnings. No other alerts provider is added.
+- No contract change: `WeatherData.alerts` is already optional in CT-1.
 
 **Google News RSS (AC1, proposed until the poll runs):**
 - Fetch from the proxy at most every 15 min per (locale, topic), and cache the results. Don't keep cookies.
@@ -88,13 +91,14 @@ Search needs 361 / 721 min for 10 / 20 channels and can't stay under for 50.
 - Google News RSS: Google's terms apply. Use is personal and non-commercial, with headline, source and link
   back only. No full-text scraping. Don't strip the source. Fine for a single home mirror; not something to
   redistribute.
-- OpenWeather: the free and One Call plans need attribution to OpenWeather. Data may be shown but not resold.
+- OpenWeather: the free plan needs attribution to OpenWeather (CC BY-SA data). Data may be shown but not resold.
 - YouTube API Services: show videos through the official embedded player (P-01 / C-08a), with YouTube branding.
   Don't keep API data longer than the policy allows without refreshing it. Raising the quota needs a compliance
   audit, so design to the default 10,000.
 
 ## Consequences
-- `/api/weather` needs `OPENWEATHER_API_KEY` in the proxy environment (never in `src/`), plus a call counter.
+- `/api/weather` needs a free `OPENWEATHER_API_KEY` in the proxy environment (never in `src/`), plus a daily call
+  counter. No billing setup is needed.
 - `/api/videos` needs `YOUTUBE_API_KEY` and a unit counter; F-05 settings cap channels at 50.
 - `/api/news` must return `stale: true` from cache on upstream failure. Its tests should cover consent redirects
   and non-RSS bodies (`classify` in `spikes/s03-data-sources/lib/rss.mjs` can be ported to `server/routes`).

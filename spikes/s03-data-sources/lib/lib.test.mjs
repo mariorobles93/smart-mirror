@@ -21,11 +21,10 @@ import {
   withinBudget,
 } from './youtube-quota.mjs';
 import {
-  alertsFromOneCall,
+  CURRENT_URL,
+  FORECAST_URL,
   callsPerDay,
-  compareDaily,
   dailyFromForecast,
-  dailyFromOneCall,
   localDate,
 } from './openweather.mjs';
 
@@ -235,39 +234,12 @@ test('openweather: 3-hour buckets give daily high/low by local date', () => {
   assert.equal(localDate(start, -3600), '2026-12-05');
 });
 
-test('openweather: compare with One Call and map alerts to CT-1', () => {
-  const dt6 = Date.parse('2026-12-06T11:00:00Z') / 1000;
-  const oc = {
-    timezone_offset: 3600,
-    daily: [
-      { dt: dt6, temp: { min: -1, max: 9 } },
-      { dt: dt6 + 86400, temp: { min: 7, max: 12 } },
-    ],
-    alerts: [
-      { event: 'Wind warning', end: dt6 + 7200, tags: ['Wind', 'Moderate'] },
-      { event: 'Fog', end: dt6 },
-    ],
-  };
-  const daily = dailyFromOneCall(oc);
-  assert.deepEqual(daily[0], { date: '2026-12-06', tempHigh: 9, tempLow: -1 });
-  const cmp = compareDaily(
-    [
-      { date: '2026-12-06', tempHigh: 7.5, tempLow: 0, buckets: 8, partial: false },
-      { date: '2026-12-07', tempHigh: 11.5, tempLow: 8, buckets: 4, partial: true },
-    ],
-    daily,
-  );
-  assert.deepEqual(cmp.rows, [{ date: '2026-12-06', highDiff: -1.5, lowDiff: 1 }]);
-  assert.equal(cmp.meanAbsHighDiff, 1.5);
-  assert.equal(cmp.maxAbsDiff, 1.5);
-  assert.deepEqual(alertsFromOneCall(oc), [
-    { event: 'Wind warning', severity: 'Moderate', endsAt: '2026-12-06T13:00:00.000Z' },
-    { event: 'Fog', severity: 'unknown', endsAt: '2026-12-06T11:00:00.000Z' },
-  ]);
-  assert.deepEqual(alertsFromOneCall({}), []);
+test('openweather: only free 2.5 endpoints are used', () => {
+  for (const url of [CURRENT_URL, FORECAST_URL]) assert.match(url, /\/data\/2\.5\//);
 });
 
 test('openweather: calls per day', () => {
   assert.equal(callsPerDay({ refreshMin: 10 }), 144);
+  // Decision 0004: current + forecast every 15 min = 192 a day, about 5,800 a month on the free plan.
   assert.equal(callsPerDay({ refreshMin: 15, endpointsPerRefresh: 2 }), 192);
 });
