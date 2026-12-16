@@ -15,8 +15,11 @@ test.describe('mirror screen', () => {
 
     const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     expect(background).toBe('rgb(0, 0, 0)');
-    // No widgets are registered yet: only the (empty) overlay layer is in the DOM.
-    await expect(page.locator('[data-zone]')).toHaveCount(1);
+    // One overlay layer, plus a zone section for each zone that has a registered widget
+    // (clock and media in app.config.ts). Empty zones are not rendered.
+    await expect(page.locator('[data-zone="overlay"]')).toHaveCount(1);
+    await expect(page.locator('section[data-zone="clock"]')).toHaveCount(1);
+    await expect(page.locator('section[data-zone="media"]')).toHaveCount(1);
   });
 
   test('unknown routes fall back to the mirror', async ({ page }) => {
