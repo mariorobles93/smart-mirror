@@ -7,15 +7,17 @@
   cursor: none;
 }
 
+/*
+ * Zones are named grid areas, so they cannot overlap. The rows and areas come from ZONE_ROWS
+ * (zones.ts) and only include zones that have a widget; capped rows (fit-content) clip long
+ * content inside their zone. Two equal columns: a zone alone in a row spans both.
+ */
 .mirror {
+  position: relative;
   display: grid;
   /* minmax(0, ...) stops a widget's content from stretching the grid past the viewport. */
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-areas:
-    'top-left top-right'
-    'middle middle'
-    'bottom bottom';
+  grid-template-rows: minmax(0, 1fr);
   gap: var(--mirror-space-4);
   box-sizing: border-box;
   inline-size: 100%;
@@ -24,25 +26,52 @@
   padding: var(--mirror-space-5);
   background: var(--mirror-bg);
   color: var(--mirror-text);
+  /*
+   * F-03: the burn-in shift (at most 10 px) and night dimming ease in slowly. The padding above
+   * (5vmin, 54 px at 1080x1920) is wider than the shift, so content never leaves the screen.
+   */
+  transition:
+    transform 3s ease-in-out,
+    filter 10s ease-in-out;
 }
 
-/* No filled panels: regions are transparent and clip their own content. */
-.region {
+/* No filled panels: zones are transparent and clip their own content. */
+.zone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mirror-space-2);
   min-block-size: 0;
   min-inline-size: 0;
   overflow: hidden;
   background: transparent;
 }
 
-.region--top-left {
-  grid-area: top-left;
+/* Weather sits top right, aligned to the edge. */
+.zone[data-zone='weather'] {
+  align-items: flex-end;
+  text-align: end;
 }
-.region--top-right {
-  grid-area: top-right;
+
+/* Alerts float over the grid without taking space or catching input. */
+.overlay {
+  position: absolute;
+  inset: var(--mirror-space-5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mirror-space-2);
+  overflow: hidden;
+  background: transparent;
+  pointer-events: none;
 }
-.region--middle {
-  grid-area: middle;
+.overlay:empty {
+  display: none;
 }
-.region--bottom {
-  grid-area: bottom;
+
+app-widget-host {
+  display: block;
+  min-block-size: 0;
+  min-inline-size: 0;
+  overflow: hidden;
 }

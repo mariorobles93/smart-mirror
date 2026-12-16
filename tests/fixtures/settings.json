@@ -1,0 +1,10 @@
+{
+  "units": "metric",
+  "clockFormat": "24h",
+  "location": { "name": "London", "lat": 51.5074, "lon": -0.1278 },
+  "newsCountry": "GB",
+  "newsLanguage": "en",
+  "newsCategories": ["technology"],
+  "refreshIntervals": { "weatherMin": 15, "newsMin": 30 },
+  "dim": { "startTime": "23:00", "endTime": "06:00", "level": 0.3 }
+}
