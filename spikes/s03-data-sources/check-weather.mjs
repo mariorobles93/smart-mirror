@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // S-03 AC2 (optional live check): call the free OpenWeather 2.5 endpoints for one location and
 // derive daily high/low from the 3-hour forecast, as W-03 will. Free plan only; no One Call.
-//   OPENWEATHER_API_KEY=... node spikes/s03-data-sources/check-weather.mjs --lat 51.5 --lon -0.12
+//   OPENWEATHER_API_KEY=... node spikes/s03-data-sources/check-weather.mjs --lat=51.5 --lon=-0.12
 // The key is read from the environment only and is never written to the results file.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
@@ -20,7 +20,9 @@ const { values: args } = parseArgs({
 });
 const key = process.env.OPENWEATHER_API_KEY;
 if (!key || !args.lat || !args.lon) {
-  console.error('Set OPENWEATHER_API_KEY and pass --lat and --lon.');
+  console.error(
+    'Set OPENWEATHER_API_KEY and pass --lat and --lon (write negatives as --lon=-0.12).',
+  );
   process.exit(2);
 }
 

@@ -47,7 +47,7 @@ run anything.
 If you want a live sanity check, create a free OpenWeather account and API key (no card), then run:
 
 ```
-OPENWEATHER_API_KEY=... node spikes/s03-data-sources/check-weather.mjs --lat 51.5072 --lon -0.1276
+OPENWEATHER_API_KEY=... node spikes/s03-data-sources/check-weather.mjs --lat=51.5072 --lon=-0.1276
 ```
 
 It prints the status of both calls and the daily high/low derived from the 3-hour steps.
