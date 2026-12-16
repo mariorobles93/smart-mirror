@@ -19,7 +19,7 @@ W-04: { wave: 1, needs: [F-06] }
 W-05: { wave: 2, needs: [F-05] }
 W-06: { wave: 2, needs: [F-04, F-05] }
 W-07: { wave: 2, needs: [F-04, F-05] }
-W-08: { wave: 3, needs: [W-07] }
+W-08: { wave: 3, needs: [W-07, S-03] }
 N-01: { wave: 2, needs: [F-04, S-03] }
 N-02: { wave: 4, needs: [N-04, U-02] }
 N-03: { wave: 3, needs: [N-01, F-05] }

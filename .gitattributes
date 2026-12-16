@@ -1,2 +1,0 @@
-# Keep LF in the working tree on every OS (Prettier expects LF; core.autocrlf would otherwise give CRLF on Windows).
-* text=auto eol=lf

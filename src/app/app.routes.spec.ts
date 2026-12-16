@@ -26,7 +26,7 @@ describe('app routes', () => {
     const harness = await RouterTestingHarness.create();
     const shell = await harness.navigateByUrl('/', MirrorShell);
     expect(shell).toBeInstanceOf(MirrorShell);
-    expect(harness.routeNativeElement?.querySelector('main[aria-label="Mirror"]')).not.toBeNull();
+    expect(harness.routeNativeElement?.querySelectorAll('[data-region]').length).toBe(4);
   });
 
   it('opens the companion at /companion', async () => {

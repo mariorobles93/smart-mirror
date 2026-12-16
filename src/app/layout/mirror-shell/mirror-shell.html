@@ -1,21 +1,5 @@
-<main
-  class="mirror"
-  aria-label="Mirror"
-  [style.grid-template-areas]="template().areas"
-  [style.grid-template-rows]="template().rows"
-  [style.filter]="brightness() < 1 ? 'brightness(' + brightness() + ')' : null"
-  [style.transform]="shift()"
->
-  @for (z of zones(); track z.zone) {
-    <section class="zone" [style.grid-area]="z.zone" [attr.data-zone]="z.zone">
-      @for (w of z.widgets; track w.id) {
-        <app-widget-host [widget]="w" (failed)="onFailed(w)" />
-      }
-    </section>
+<main class="mirror" aria-label="Mirror">
+  @for (region of regions(); track region) {
+    <section class="region" [class]="'region--' + region" [attr.data-region]="region"></section>
   }
-  <div class="overlay" data-zone="overlay" aria-live="polite">
-    @for (w of overlay(); track w.id) {
-      <app-widget-host [widget]="w" (failed)="onFailed(w)" />
-    }
-  </div>
 </main>

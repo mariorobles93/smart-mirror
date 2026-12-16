@@ -38,17 +38,8 @@ yarn-error.log
 testem.log
 /typings
 __screenshots__/
-.env
 
 # System files
 .DS_Store
 Thumbs.db
 logs/
-__pycache__/
-
-# Proxy runtime data (settings file, F-05)
-/data
-
-# Test output (F-08)
-/test-results
-/playwright-report

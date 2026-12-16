@@ -1,8 +1,0 @@
-<p class="greeting" data-testid="greeting">{{ greeting() }}</p>
-<time class="time" data-testid="time" [attr.datetime]="iso()">
-  {{ time().time }}
-  @if (time().period) {
-    <span class="period" data-testid="period">{{ time().period }}</span>
-  }
-</time>
-<p class="date" data-testid="date">{{ date() }}</p>

@@ -1,2 +1,0 @@
-# Raw poll logs are large; commit rss-summary.json and weather-*.json only.
-results/*.jsonl
